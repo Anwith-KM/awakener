@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Awakener — AI Exercise, Posture &amp; Hero Mask Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 1rem;
+    }
+    .mirrored-media {
+      transform: scaleX(-1);
+    }
+    /* Crisp fallback styling when utility CDN is slow or offline */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.94);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.8);
+    }
+    header > div {
+      max-width: 80rem;
+      margin: 0 auto;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    main {
+      flex: 1;
+      max-width: 80rem;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1rem 1rem 5.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    button:hover { background: #334155; }
+    input, select {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 0.75rem;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.85rem;
+    }
+    .is-active-tab {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #3b82f6 !important;
+    }
+    #tab-workout > div, #tab-dashboard > div, #tab-settings > div {
+      padding: 0.9rem;
+    }
+    .grid { display: grid; gap: 1rem; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 768px) {
+      .md\:hidden { display: none !important; }
+      .md\:flex { display: flex !important; }
+      main { padding-bottom: 2rem; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-8 { grid-column: span 8 / span 8; }
+      .lg\:col-span-4 { grid-column: span 4 / span 4; }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    nav[aria-label="Mobile Navigation"] {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      display: flex;
+      gap: 0.4rem;
+      padding: 0.45rem 0.75rem;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid rgba(51, 65, 85, 0.9);
+    }
+    nav[aria-label="Mobile Navigation"] button {
+      flex: 1;
+      text-align: center;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100 overflow-x-hidden">
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 glass-card border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 via-cyan-400 to-emerald-400 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg shadow-blue-500/20">
+          A
+        </div>
+        <div>
+          <span class="font-black tracking-tight text-white text-base sm:text-lg">Awakener</span>
+          <span id="ai-engine-badge" class="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+            Loading AI...
+          </span>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav aria-label="Desktop Navigation" class="hidden md:flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button type="button" data-tab="workout" class="nav-btn is-active-tab px-4 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white">
+          Workout
+        </button>
+        <button type="button" data-tab="dashboard" class="nav-btn px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+          Dashboard
+        </button>
+        <button type="button" data-tab="guide" class="nav-btn px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+          Guide
+        </button>
+        <button type="button" data-tab="settings" class="nav-btn px-4 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+          Settings
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-demo-mode" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+          Demo Pose Loop
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Environment Warning Banner -->
+  <div id="env-warning" class="hidden bg-amber-950/90 border-b border-amber-500/30 text-amber-200 text-xs px-4 py-2 text-center">
+    Opened via <code class="font-mono">file://</code> — if your browser blocks camera access, use a local server (e.g. VS Code Live Server or <code class="font-mono">python -m http.server</code>) or HTTPS, or tap <strong>Demo Pose Loop</strong>.
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 pb-24 md:pb-8">
+    <!-- ==================== TAB 1: WORKOUT ==================== -->
+    <section id="tab-workout" class="space-y-5">
+      <!-- Exercise Selector Bar -->
+      <div class="glass-card rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-ex="pushups" class="ex-btn is-active-tab px-3.5 py-2 rounded-xl text-xs font-extrabold transition bg-blue-600 text-white shadow">
+            Push-Ups
+          </button>
+          <button type="button" data-ex="squats" class="ex-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Squats
+          </button>
+          <button type="button" data-ex="jacks" class="ex-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Jumping Jacks
+          </button>
+          <button type="button" data-ex="meditation" class="ex-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Meditation Posture
+          </button>
+        </div>
+        <p id="exercise-tip" class="text-xs text-slate-300">
+          Keep your body straight, lower chest toward floor (&lt;110° elbow), then push up (&gt;145°).
+        </p>
+      </div>
+
+      <!-- Hero Masks Bar (8 Characters + None) -->
+      <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            Motivational Hero Mask Overlay
+          </span>
+          <span class="text-[11px] text-cyan-300 font-semibold">Pulses on every completed rep</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-mask="none" class="mask-btn is-active-tab px-3 py-1.5 rounded-xl text-xs font-bold transition bg-blue-600 text-white shadow">None</button>
+          <button type="button" data-mask="saitama" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Saitama</button>
+          <button type="button" data-mask="goku" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Goku</button>
+          <button type="button" data-mask="vegeta" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Vegeta</button>
+          <button type="button" data-mask="kakashi" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Kakashi</button>
+          <button type="button" data-mask="hollow" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Hollow</button>
+          <button type="button" data-mask="naruto" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Naruto</button>
+          <button type="button" data-mask="jotaro" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Jotaro</button>
+          <button type="button" data-mask="sukuna" class="mask-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">Sukuna</button>
+        </div>
+      </div>
+
+      <!-- Camera Stage + Live Telemetry Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left 8 Cols: Camera & Overlay -->
+        <div class="lg:col-span-8 space-y-3">
+          <div class="relative -mx-4 sm:mx-0 w-[calc(100%+2rem)] sm:w-full aspect-[9/16] sm:aspect-video min-h-[420px] sm:min-h-[240px] max-h-[78vh] sm:max-h-none sm:rounded-2xl overflow-hidden bg-slate-950 border-y sm:border border-slate-800 shadow-2xl">
+            <video id="webcam" playsinline autoplay muted class="w-full h-full object-cover mirrored-media"></video>
+            <canvas id="overlay" class="w-full h-full object-cover mirrored-media absolute inset-0 pointer-events-none"></canvas>
+
+            <!-- Top-Left Live Status Badge & Coach Message -->
+            <div class="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 pointer-events-none">
+              <div class="flex flex-col gap-1.5">
+                <span id="status-badge" class="w-fit px-2.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider text-white bg-slate-700 shadow">
+                  READY
+                </span>
+                <p id="coach-msg" class="px-3 py-1.5 rounded-xl bg-slate-950/75 backdrop-blur text-xs font-medium text-slate-200 border border-white/10">
+                  Tap Start Camera or Demo Pose Loop to begin tracking.
+                </p>
+              </div>
+            </div>
+
+            <!-- Bottom-Left Live Rep / Hold Counter Pill -->
+            <div class="absolute bottom-3 left-3 px-4 py-2.5 rounded-2xl bg-slate-950/80 backdrop-blur border border-white/10 pointer-events-none">
+              <div id="rep-counter" class="text-3xl sm:text-4xl font-black text-white leading-none">0</div>
+              <div id="rep-unit-label" class="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mt-1">
+                Completed reps
+              </div>
+              <div id="mask-form-badge" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 mt-0.5">
+                Form I · Base
+              </div>
+            </div>
+          </div>
+
+          <!-- Camera Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-start-cam" type="button" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition shadow">
+              Start Camera
+            </button>
+            <button id="btn-stop-cam" type="button" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold border border-slate-700 transition">
+              Stop
+            </button>
+            <button id="btn-flip-cam" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold border border-slate-700 transition">
+              Flip Camera
+            </button>
+            <button id="btn-reset-session" type="button" class="px-4 py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/70 text-rose-200 text-xs font-extrabold border border-rose-500/30 transition">
+              Reset Count
+            </button>
+          </div>
+        </div>
+
+        <!-- Right 4 Cols: Target Goal, Personal Best & Session Save -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-white">Target &amp; Form</h2>
+              <span class="text-xs font-bold text-emerald-400">PB: <strong id="current-pb-val">0 reps</strong></span>
+            </div>
+
+            <!-- Goal Input & Presets -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <label for="goal-input" class="font-bold text-slate-300">Session Target</label>
+                <span id="goal-progress-text" class="font-bold text-cyan-300">0 / 20 reps (0%)</span>
+              </div>
+              <input id="goal-input" type="number" min="1" max="9999" value="20" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <div id="goal-presets" class="flex flex-wrap gap-1.5 pt-1"></div>
+              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="goal-progress-bar" class="h-full w-0 bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-300"></div>
+              </div>
+            </div>
+
+            <!-- Angle & Posture Quality -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Metric</div>
+                <div id="metric-angle" class="text-lg font-black text-white mt-0.5">--</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Form Status</div>
+                <div id="metric-form" class="text-lg font-black text-cyan-300 mt-0.5">Ready</div>
+              </div>
+            </div>
+
+            <!-- Alignment Progress -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-300">Posture Alignment</span>
+                <span id="posture-pct" class="font-extrabold text-emerald-400">0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="posture-bar" class="h-full w-0 bg-emerald-400 transition-all duration-300"></div>
+              </div>
+            </div>
+
+            <!-- Session Notes & Save -->
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+              <input id="session-notes" type="text" placeholder="Session note (optional)..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              <div class="flex gap-2">
+                <button id="btn-manual-rep" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-extrabold border border-slate-700 transition">
+                  +1 Rep / +10s
+                </button>
+                <button id="btn-save-session" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition shadow">
+                  Save Session
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DASHBOARD & TOP SCORES ==================== -->
+    <section id="tab-dashboard" class="hidden space-y-5">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Reps</div>
+          <div id="kpi-total-reps" class="text-2xl sm:text-3xl font-black text-white mt-1">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Workouts Logged</div>
+          <div id="kpi-workouts-logged" class="text-2xl sm:text-3xl font-black text-cyan-300 mt-1">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Best Streak</div>
+          <div id="kpi-best-streak" class="text-2xl sm:text-3xl font-black text-amber-300 mt-1">0d</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Meditation Time</div>
+          <div id="kpi-med-time" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1">0:00</div>
+        </div>
+      </div>
+
+      <!-- Top Scores / Personal Bests & Recent History -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Top Scores / Personal Bests</h3>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">All-Time</span>
+          </div>
+          <div id="pb-list" class="space-y-2"></div>
+        </div>
+
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Recent Session History</h3>
+          <div id="session-history-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: GUIDE & HERO LORE ==================== -->
+    <section id="tab-guide" class="hidden space-y-5">
+      <div class="glass-card rounded-2xl p-5 space-y-2">
+        <h2 class="text-base font-black text-white">Awakener Training Guide &amp; Hero Forms</h2>
+        <p class="text-xs text-slate-300">
+          Every rep or meditation hold builds your aura. Hit 5, 10, and 20 reps to unlock higher mask transformations while keeping your form clean.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Exercise Form Checkpoints</h3>
+          <div class="space-y-2.5 text-xs text-slate-300">
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="font-extrabold text-cyan-300">Push-Ups</div>
+              <p class="mt-0.5">Keep torso straight, lower chest until elbows dip below 110°, then press up past 145°.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="font-extrabold text-cyan-300">Squats</div>
+              <p class="mt-0.5">Sit hips back, drop knees under 105° with chest proud, and stand tall past 155°.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="font-extrabold text-cyan-300">Jumping Jacks</div>
+              <p class="mt-0.5">Jump feet wide while raising arms overhead (&gt;135°), then return cleanly to neutral.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <div class="font-extrabold text-cyan-300">Meditation Posture</div>
+              <p class="mt-0.5">Stack ears directly above shoulders and relax your jaw to build steady aligned hold time.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Hero Mask Evolution Tiers</h3>
+          <div class="space-y-2 text-xs text-slate-300">
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="font-extrabold text-white">Form I · Base</span>
+              <span class="text-slate-400 font-bold">0–4 reps</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-sky-500/30">
+              <span class="font-extrabold text-sky-300">Form II · Charged</span>
+              <span class="text-sky-200 font-bold">5–9 reps</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-amber-500/30">
+              <span class="font-extrabold text-amber-300">Form III · Serious</span>
+              <span class="text-amber-200 font-bold">10–19 reps</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-rose-500/30">
+              <span class="font-extrabold text-rose-300">Form IV · Awakened</span>
+              <span class="text-rose-200 font-bold">20+ reps</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Quick Character Paths</h3>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Goku</strong><div class="text-slate-400 mt-0.5">Base → SSJ → Blue → UI</div></div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Vegeta</strong><div class="text-slate-400 mt-0.5">Base → SSJ → Royal → Ego</div></div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Saitama</strong><div class="text-slate-400 mt-0.5">Calm → Serious Shadow</div></div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Naruto</strong><div class="text-slate-400 mt-0.5">Base → Sage → Kurama → Baryon</div></div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Kakashi</strong><div class="text-slate-400 mt-0.5">Base → Chidori → Mangekyou → Susanoo</div></div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Hollow</strong><div class="text-slate-400 mt-0.5">Base → Red → Crimson → Vasto</div></div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Jotaro</strong><div class="text-slate-400 mt-0.5">Base → Star → Violet → Requiem</div></div>
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800"><strong class="text-white">Sukuna</strong><div class="text-slate-400 mt-0.5">Base → Rose → Shrine → Malevolent</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SETTINGS ==================== -->
+    <section id="tab-settings" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Workout Preferences</h3>
+
+          <div class="space-y-1.5">
+            <label for="default-mask-select" class="block text-xs font-bold text-slate-300">Default Hero Mask</label>
+            <select id="default-mask-select" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+              <option value="none">None</option>
+              <option value="saitama">Saitama</option>
+              <option value="goku">Goku</option>
+              <option value="vegeta">Vegeta</option>
+              <option value="kakashi">Kakashi</option>
+              <option value="hollow">Hollow</option>
+              <option value="naruto">Naruto</option>
+              <option value="jotaro">Jotaro</option>
+              <option value="sukuna">Sukuna</option>
+            </select>
+          </div>
+
+          <label class="flex items-center justify-between py-2 cursor-pointer">
+            <span class="text-xs font-bold text-slate-300">Goal Completion Sound Chime</span>
+            <input id="sound-toggle" type="checkbox" checked class="w-4 h-4 accent-blue-500 rounded" />
+          </label>
+
+          <div class="space-y-1.5">
+            <label for="presets-input" class="block text-xs font-bold text-slate-300">Quick Goal Presets (comma-separated)</label>
+            <div class="flex gap-2">
+              <input id="presets-input" type="text" value="10, 20, 30, 50" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
+              <button id="btn-save-presets" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition">
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Memory &amp; Backup</h3>
+          <p class="text-xs text-slate-400">
+            All workouts, personal bests, and settings stay stored locally in your browser. Export a JSON file to back up or move your progress between devices.
+          </p>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="btn-export-json" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700 transition">
+              Export JSON Backup
+            </button>
+            <label class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition cursor-pointer">
+              Import JSON
+              <input id="import-json-input" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button id="btn-clear-data" type="button" class="px-4 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-200 text-xs font-bold border border-rose-500/30 transition">
+              Clear All Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Compact Footer -->
+  <footer class="hidden md:block border-t border-slate-800/80 bg-slate-950/70 py-4 px-6">
+    <div class="max-w-7xl mx-auto flex items-center justify-between text-xs text-slate-400">
+      <span><strong class="text-slate-200">Awakener</strong> — AI Exercise, Posture &amp; Hero Mask Tracker</span>
+      <div class="flex items-center gap-4">
+        <button type="button" data-tab="workout" class="bg-transparent border-0 p-0 text-xs font-semibold text-slate-400 hover:text-white">Workout</button>
+        <button type="button" data-tab="dashboard" class="bg-transparent border-0 p-0 text-xs font-semibold text-slate-400 hover:text-white">Dashboard</button>
+        <button type="button" data-tab="guide" class="bg-transparent border-0 p-0 text-xs font-semibold text-slate-400 hover:text-white">Guide</button>
+        <button type="button" data-tab="settings" class="bg-transparent border-0 p-0 text-xs font-semibold text-slate-400 hover:text-white">Settings</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="Mobile Navigation" class="md:hidden fixed bottom-0 inset-x-0 z-30 glass-card border-t border-slate-800 px-2 py-1.5 flex items-center justify-around">
+    <button type="button" data-tab="workout" class="nav-btn-mobile is-active-tab flex-1 py-2 rounded-xl text-xs font-extrabold transition bg-blue-600 text-white">
+      Workout
+    </button>
+    <button type="button" data-tab="dashboard" class="nav-btn-mobile flex-1 py-2 rounded-xl text-xs font-extrabold transition text-slate-300 hover:text-white">
+      Dashboard
+    </button>
+    <button type="button" data-tab="guide" class="nav-btn-mobile flex-1 py-2 rounded-xl text-xs font-extrabold transition text-slate-300 hover:text-white">
+      Guide
+    </button>
+    <button type="button" data-tab="settings" class="nav-btn-mobile flex-1 py-2 rounded-xl text-xs font-extrabold transition text-slate-300 hover:text-white">
+      Settings
+    </button>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 right-4 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-500/40 text-xs font-bold text-cyan-200 shadow-2xl"></div>
+
+  <script>
+    const STORAGE_KEY = "awakener_tracker_v1";
+
+    const EXERCISES = {
+      pushups: {
+        name: "Push-Ups",
+        unit: "reps",
+        defaultGoal: 20,
+        tip: "Keep your body straight, lower chest toward floor (<110° elbow), then push up (>145°)."
+      },
+      squats: {
+        name: "Squats",
+        unit: "reps",
+        defaultGoal: 20,
+        tip: "Push hips back, bend knees below ~100°, keep chest proud, and drive up past ~160°."
+      },
+      jacks: {
+        name: "Jumping Jacks",
+        unit: "reps",
+        defaultGoal: 30,
+        tip: "Jump feet wide while raising arms overhead, then return cleanly to starting stance."
+      },
+      meditation: {
+        name: "Meditation Posture",
+        unit: "seconds",
+        defaultGoal: 120,
+        tip: "Sit or stand tall with shoulders relaxed and head aligned over hips for steady focus."
+      }
+    };
+
+    function defaultState() {
+      return {
+        currentExercise: "pushups",
+        activeMask: "none",
+        defaultMask: "none",
+        soundEnabled: true,
+        goalPresets: [10, 20, 30, 50],
+        goals: {
+          pushups: 20,
+          squats: 20,
+          jacks: 30,
+          meditation: 120
+        },
+        personalBests: {
+          pushups: 0,
+          squats: 0,
+          jacks: 0,
+          meditation: 0
+        },
+        sessions: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        return {
+          ...base,
+          ...parsed,
+          goals: { ...base.goals, ...(parsed.goals || {}) },
+          personalBests: { ...base.personalBests, ...(parsed.personalBests || {}) },
+          goalPresets: Array.isArray(parsed.goalPresets) && parsed.goalPresets.length ? parsed.goalPresets : base.goalPresets,
+          sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+        };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeTab = "workout";
+    let sessionReps = 0;
+    let sessionHoldSeconds = 0;
+    let repPhase = "up";
+    let goalReachedNotified = false;
+    let maskPulseUntil = 0;
+    let cameraStream = null;
+    let facingMode = "user";
+    let demoTimer = null;
+    let rafId = null;
+    let lastHoldTick = 0;
+    let poseDetector = null;
+    let poseBusy = false;
+    let latestLandmarks = null;
+    let smoothedAngle = null;
+    let downPhaseFrames = 0;
+    let lastRepTime = 0;
+    const MIN_REP_COOLDOWN_MS = 650;
+    const MIN_LANDMARK_VISIBILITY = 0.55;
+    const REQUIRED_DOWN_FRAMES = 3;
+
+    function isLandmarkVisible(pt, minVis = MIN_LANDMARK_VISIBILITY) {
+      return Boolean(pt) && (pt.visibility === undefined || pt.visibility >= minVis);
+    }
+
+    function allVisible(lm, indices, minVis = MIN_LANDMARK_VISIBILITY) {
+      return indices.every((idx) => isLandmarkVisible(lm[idx], minVis));
+    }
+
+    function smoothMetric(rawVal) {
+      if (smoothedAngle === null || !Number.isFinite(smoothedAngle)) {
+        smoothedAngle = rawVal;
+      } else {
+        smoothedAngle = smoothedAngle * 0.65 + rawVal * 0.35;
+      }
+      return smoothedAngle;
+    }
+
+    function canCountRep() {
+      return performance.now() - lastRepTime >= MIN_REP_COOLDOWN_MS;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}:${String(rem).padStart(2, "0")}`;
+    }
+
+    function playGoalSound() {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.11 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.11);
+          osc.stop(ctx.currentTime + idx * 0.11 + 0.26);
+        });
+      } catch (e) {
+        // Ignore audio restrictions
+      }
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ["workout", "dashboard", "guide", "settings"].forEach((t) => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle("hidden", t !== tabName);
+      });
+      document.querySelectorAll(".nav-btn, .nav-btn-mobile").forEach((btn) => {
+        const match = btn.dataset.tab === tabName;
+        btn.classList.toggle("is-active-tab", match);
+        btn.classList.toggle("bg-blue-600", match);
+        btn.classList.toggle("text-white", match);
+        btn.classList.toggle("text-slate-300", !match);
+      });
+      if (tabName === "dashboard") renderDashboard();
+      if (tabName === "settings") syncSettingsUI();
+    }
+
+    function setMask(maskKey) {
+      const normalized = !maskKey || maskKey === "sheet8" ? "none" : maskKey;
+      state.activeMask = normalized;
+      saveState();
+      document.querySelectorAll(".mask-btn").forEach((btn) => {
+        const active = btn.dataset.mask === state.activeMask;
+        btn.classList.toggle("is-active-tab", active);
+        btn.classList.toggle("bg-blue-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-slate-800", !active);
+        btn.classList.toggle("text-slate-300", !active);
+      });
+    }
+
+    function selectExercise(exKey) {
+      if (!EXERCISES[exKey]) return;
+      state.currentExercise = exKey;
+      sessionReps = 0;
+      sessionHoldSeconds = 0;
+      repPhase = "up";
+      smoothedAngle = null;
+      downPhaseFrames = 0;
+      lastRepTime = 0;
+      goalReachedNotified = false;
+      saveState();
+
+      document.querySelectorAll(".ex-btn").forEach((btn) => {
+        const active = btn.dataset.ex === exKey;
+        btn.classList.toggle("is-active-tab", active);
+        btn.classList.toggle("bg-blue-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-slate-800", !active);
+        btn.classList.toggle("text-slate-300", !active);
+      });
+
+      const tipEl = document.getElementById("exercise-tip");
+      if (tipEl) tipEl.textContent = EXERCISES[exKey].tip;
+
+      const goalInput = document.getElementById("goal-input");
+      if (goalInput) goalInput.value = state.goals[exKey] ?? EXERCISES[exKey].defaultGoal;
+
+      updateRepAndHoldUI();
+      updateGoalDisplay();
+    }
+
+    function updateHudStatus(badgeText, badgeColorClass, coachMessage) {
+      const badge = document.getElementById("status-badge");
+      const msg = document.getElementById("coach-msg");
+      if (badge) {
+        badge.textContent = badgeText;
+        badge.className = `w-fit px-2.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider text-white shadow ${badgeColorClass}`;
+      }
+      if (msg && coachMessage) msg.textContent = coachMessage;
+    }
+
+    function triggerMaskPulse() {
+      maskPulseUntil = performance.now() + 450;
+    }
+
+    function checkGoalAndPB() {
+      const exKey = state.currentExercise;
+      const ex = EXERCISES[exKey];
+      const currentVal = exKey === "meditation" ? sessionHoldSeconds : sessionReps;
+      const goalVal = Math.max(1, Number(state.goals[exKey] || ex.defaultGoal));
+
+      if (currentVal > (state.personalBests[exKey] || 0)) {
+        state.personalBests[exKey] = currentVal;
+        saveState();
+      }
+
+      if (currentVal >= goalVal && !goalReachedNotified) {
+        goalReachedNotified = true;
+        playGoalSound();
+        showToast(`Goal reached for ${ex.name}!`);
+      }
+      updateGoalDisplay();
+    }
+
+    function incrementRepOrHold(deltaReps = 1, deltaSec = 10) {
+      if (state.currentExercise === "meditation") {
+        sessionHoldSeconds += deltaSec;
+      } else {
+        sessionReps += deltaReps;
+        triggerMaskPulse();
+      }
+      updateRepAndHoldUI();
+      checkGoalAndPB();
+    }
+
+    function updateRepAndHoldUI() {
+      const exKey = state.currentExercise;
+      const counterEl = document.getElementById("rep-counter");
+      const labelEl = document.getElementById("rep-unit-label");
+      const pbEl = document.getElementById("current-pb-val");
+
+      if (exKey === "meditation") {
+        if (counterEl) counterEl.textContent = formatDuration(sessionHoldSeconds);
+        if (labelEl) labelEl.textContent = "Aligned hold time";
+        if (pbEl) pbEl.textContent = formatDuration(state.personalBests.meditation || 0);
+      } else {
+        if (counterEl) counterEl.textContent = String(sessionReps);
+        if (labelEl) labelEl.textContent = "Completed reps";
+        if (pbEl) pbEl.textContent = `${state.personalBests[exKey] || 0} reps`;
+      }
+    }
+
+    function updateGoalDisplay() {
+      const exKey = state.currentExercise;
+      const ex = EXERCISES[exKey];
+      const goalVal = Math.max(1, Number(state.goals[exKey] || ex.defaultGoal));
+      const curVal = exKey === "meditation" ? sessionHoldSeconds : sessionReps;
+      const pct = Math.min(100, Math.round((curVal / goalVal) * 100));
+
+      const textEl = document.getElementById("goal-progress-text");
+      const barEl = document.getElementById("goal-progress-bar");
+      if (exKey === "meditation") {
+        if (textEl) textEl.textContent = `${formatDuration(curVal)} / ${formatDuration(goalVal)} (${pct}%)`;
+      } else {
+        if (textEl) textEl.textContent = `${curVal} / ${goalVal} reps (${pct}%)`;
+      }
+      if (barEl) barEl.style.width = `${pct}%`;
+    }
+
+    function renderGoalPresets() {
+      const wrap = document.getElementById("goal-presets");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+      state.goalPresets.forEach((val) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = state.currentExercise === "meditation" ? `${val}s` : `${val}`;
+        btn.className = "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 border border-slate-700 transition";
+        btn.addEventListener("click", () => {
+          state.goals[state.currentExercise] = val;
+          goalReachedNotified = false;
+          const inp = document.getElementById("goal-input");
+          if (inp) inp.value = String(val);
+          saveState();
+          updateGoalDisplay();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function resetSession() {
+      sessionReps = 0;
+      sessionHoldSeconds = 0;
+      repPhase = "up";
+      smoothedAngle = null;
+      downPhaseFrames = 0;
+      lastRepTime = 0;
+      goalReachedNotified = false;
+      updateRepAndHoldUI();
+      updateGoalDisplay();
+      updateHudStatus("READY", "bg-slate-700", "Counter reset. Keep your form sharp.");
+    }
+
+    function calcAngle(a, b, c) {
+      if (!a || !b || !c) return 180;
+      const abx = a.x - b.x;
+      const aby = a.y - b.y;
+      const cbx = c.x - b.x;
+      const cby = c.y - b.y;
+      const dot = abx * cbx + aby * cby;
+      const mag1 = Math.hypot(abx, aby);
+      const mag2 = Math.hypot(cbx, cby);
+      if (mag1 < 1e-6 || mag2 < 1e-6) return 180;
+      const cosVal = Math.max(-1, Math.min(1, dot / (mag1 * mag2)));
+      return (Math.acos(cosVal) * 180) / Math.PI;
+    }
+
+    function updateTelemetry(metricText, formText, alignmentPct) {
+      const angleEl = document.getElementById("metric-angle");
+      const formEl = document.getElementById("metric-form");
+      const pctEl = document.getElementById("posture-pct");
+      const barEl = document.getElementById("posture-bar");
+      const clamped = Math.max(0, Math.min(100, Math.round(alignmentPct)));
+      if (angleEl) angleEl.textContent = metricText;
+      if (formEl) formEl.textContent = formText;
+      if (pctEl) pctEl.textContent = `${clamped}%`;
+      if (barEl) barEl.style.width = `${clamped}%`;
+    }
+
+    function processLandmarks(lm) {
+      if (!lm || lm.length < 29) return;
+      const exKey = state.currentExercise;
+
+      if (exKey === "pushups") {
+        // Use whichever arm (left 11-13-15 or right 12-14-16) is more visible
+        const leftOk = allVisible(lm, [11, 13, 15], 0.45);
+        const rightOk = allVisible(lm, [12, 14, 16], 0.45);
+        if (!leftOk && !rightOk) {
+          downPhaseFrames = 0;
+          updateTelemetry("--", "Show Arms", 0);
+          updateHudStatus("LOW VISIBILITY", "bg-slate-600", "Position camera so at least one arm (shoulder, elbow, wrist) is visible.");
+          return;
+        }
+        const leftVis = ((lm[11]?.visibility ?? 0) + (lm[13]?.visibility ?? 0) + (lm[15]?.visibility ?? 0)) / 3;
+        const rightVis = ((lm[12]?.visibility ?? 0) + (lm[14]?.visibility ?? 0) + (lm[16]?.visibility ?? 0)) / 3;
+        const useLeft = leftOk && (!rightOk || leftVis >= rightVis);
+        const s = useLeft ? lm[11] : lm[12];
+        const e = useLeft ? lm[13] : lm[14];
+        const w = useLeft ? lm[15] : lm[16];
+        const h = useLeft ? lm[23] : lm[24];
+        const k = useLeft ? lm[25] : lm[26];
+
+        const rawElbow = calcAngle(s, e, w);
+        const elbowAngle = smoothMetric(rawElbow);
+        const hasBody = isLandmarkVisible(h, 0.4) && isLandmarkVisible(k, 0.4);
+        const bodyAngle = hasBody ? calcAngle(s, h, k) : 180;
+        const goodForm = !hasBody || bodyAngle > 130;
+        updateTelemetry(`${Math.round(elbowAngle)}° elbow`, goodForm ? "Straight" : "Align hips", goodForm ? 92 : 58);
+
+        if (elbowAngle < 115 && goodForm) {
+          downPhaseFrames += 1;
+          if (downPhaseFrames >= 2) {
+            repPhase = "down";
+            updateHudStatus("LOWERED", "bg-amber-600", "Good depth! Press back up to complete the rep.");
+          }
+        } else if (elbowAngle > 145 && repPhase === "down" && canCountRep()) {
+          repPhase = "up";
+          downPhaseFrames = 0;
+          lastRepTime = performance.now();
+          sessionReps += 1;
+          triggerMaskPulse();
+          updateHudStatus("REP COUNTED", "bg-emerald-600", `Push-up #${sessionReps} locked in!`);
+          updateRepAndHoldUI();
+          checkGoalAndPB();
+        } else {
+          if (elbowAngle > 132) downPhaseFrames = 0;
+          updateHudStatus("TRACKING", "bg-blue-600", goodForm ? "Lower chest toward floor." : "Keep torso and hips in a straight line.");
+        }
+      } else if (exKey === "squats") {
+        // Require hip, knee, ankle & shoulder to be clearly visible
+        if (!allVisible(lm, [11, 23, 25, 27])) {
+          downPhaseFrames = 0;
+          updateTelemetry("--", "Show Legs", 0);
+          updateHudStatus("LOW VISIBILITY", "bg-slate-600", "Step back so your hips, knees, and ankles are visible.");
+          return;
+        }
+        const rawKnee = calcAngle(lm[23], lm[25], lm[27]);
+        const kneeAngle = smoothMetric(rawKnee);
+        const torsoAngle = calcAngle(lm[11], lm[23], lm[25]);
+        const upright = torsoAngle > 65;
+        updateTelemetry(`${Math.round(kneeAngle)}° knee`, upright ? "Upright" : "Chest up", upright ? 94 : 62);
+
+        if (kneeAngle < 102) {
+          downPhaseFrames += 1;
+          if (downPhaseFrames >= REQUIRED_DOWN_FRAMES) {
+            repPhase = "down";
+            updateHudStatus("SQUAT DEPTH", "bg-amber-600", "Strong depth! Drive through heels to stand.");
+          }
+        } else if (kneeAngle > 158 && repPhase === "down" && canCountRep()) {
+          repPhase = "up";
+          downPhaseFrames = 0;
+          lastRepTime = performance.now();
+          sessionReps += 1;
+          triggerMaskPulse();
+          updateHudStatus("REP COUNTED", "bg-emerald-600", `Squat #${sessionReps} completed!`);
+          updateRepAndHoldUI();
+          checkGoalAndPB();
+        } else {
+          if (kneeAngle > 140) downPhaseFrames = 0;
+          updateHudStatus("TRACKING", "bg-blue-600", upright ? "Push hips back and bend knees." : "Keep your chest proud.");
+        }
+      } else if (exKey === "jacks") {
+        if (!allVisible(lm, [11, 12, 15, 16, 27, 28], 0.45)) {
+          downPhaseFrames = 0;
+          updateTelemetry("--", "Full Body", 0);
+          updateHudStatus("LOW VISIBILITY", "bg-slate-600", "Step back so your arms and ankles are visible.");
+          return;
+        }
+        const shoulderWidth = Math.max(0.08, Math.abs(lm[11].x - lm[12].x));
+        const wristSpread = Math.abs(lm[15].x - lm[16].x) / shoulderWidth;
+        const handsUp = lm[15].y < lm[11].y && lm[16].y < lm[12].y;
+        const feetWide = Math.abs(lm[27].x - lm[28].x) / shoulderWidth > 1.25;
+        const openRatio = smoothMetric(wristSpread);
+        updateTelemetry(`${openRatio.toFixed(1)}x span`, handsUp && feetWide ? "Open" : "Neutral", handsUp ? 92 : 70);
+
+        if (handsUp && feetWide) {
+          downPhaseFrames += 1;
+          if (downPhaseFrames >= 2) {
+            repPhase = "down";
+            updateHudStatus("OPEN", "bg-amber-600", "Return feet and arms to center.");
+          }
+        } else if (!handsUp && repPhase === "down" && canCountRep()) {
+          repPhase = "up";
+          downPhaseFrames = 0;
+          lastRepTime = performance.now();
+          sessionReps += 1;
+          triggerMaskPulse();
+          updateHudStatus("REP COUNTED", "bg-emerald-600", `Jumping Jack #${sessionReps}!`);
+          updateRepAndHoldUI();
+          checkGoalAndPB();
+        } else {
+          if (!handsUp) downPhaseFrames = 0;
+          updateHudStatus("TRACKING", "bg-blue-600", "Jump wide and raise hands overhead.");
+        }
+      } else if (exKey === "meditation") {
+        // Require nose and both shoulders clearly visible before counting meditation hold
+        if (!allVisible(lm, [0, 11, 12], 0.6)) {
+          lastHoldTick = 0;
+          updateTelemetry("--", "Show Face", 0);
+          updateHudStatus("LOW VISIBILITY", "bg-slate-600", "Face the camera so your head and both shoulders are visible.");
+          return;
+        }
+        const midShoulderX = (lm[11].x + lm[12].x) / 2;
+        const midShoulderY = (lm[11].y + lm[12].y) / 2;
+        const shoulderWidth = Math.max(0.08, Math.abs(lm[11].x - lm[12].x));
+        const headOffset = Math.abs(lm[0].x - midShoulderX) / shoulderWidth;
+        const shoulderTilt = Math.abs(lm[11].y - lm[12].y) / shoulderWidth;
+        const headAboveShoulders = lm[0].y < midShoulderY - 0.05;
+        const aligned = headAboveShoulders && headOffset < 0.22 && shoulderTilt < 0.16;
+
+        const now = performance.now();
+        if (aligned) {
+          if (lastHoldTick > 0) {
+            const dt = (now - lastHoldTick) / 1000;
+            if (dt > 0 && dt < 2) {
+              sessionHoldSeconds += dt;
+              updateRepAndHoldUI();
+              checkGoalAndPB();
+            }
+          }
+          lastHoldTick = now;
+          updateTelemetry("Aligned", "Calm Focus", 96);
+          updateHudStatus("POSTURE LOCKED", "bg-emerald-600", "Steady breathing and aligned spine.");
+        } else {
+          lastHoldTick = 0;
+          updateTelemetry("Drifted", "Center Head", Math.max(20, Math.round(90 - headOffset * 120)));
+          updateHudStatus("ADJUST POSTURE", "bg-amber-600", "Level your shoulders and center your head to resume counting.");
+        }
+      }
+    }
+
+    function drawSkeleton(ctx, lm, w, h) {
+      const pairs = [
+        [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+        [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]
+      ];
+      ctx.save();
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = Math.max(2.5, w * 0.004);
+      ctx.lineCap = "round";
+      for (const [i, j] of pairs) {
+        const a = lm[i];
+        const b = lm[j];
+        if (!a || !b) continue;
+        ctx.beginPath();
+        ctx.moveTo(a.x * w, a.y * h);
+        ctx.lineTo(b.x * w, b.y * h);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#38bdf8";
+      for (const idx of [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+        const pt = lm[idx];
+        if (!pt) continue;
+        ctx.beginPath();
+        ctx.arc(pt.x * w, pt.y * h, Math.max(3.5, w * 0.0055), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Draws character masks flipped vertically (ctx.scale(scale, -scale)) as requested
+    // Evolves mask form & glow intensity as rep/hold count increases
+    function getMaskEvolution(exKey) {
+      const val = exKey === "meditation" ? Math.floor(sessionHoldSeconds / 5) : sessionReps;
+      if (val >= 20) return { level: 3, label: "Form IV · Awakened", power: 1.0 };
+      if (val >= 10) return { level: 2, label: "Form III · Serious", power: 0.7 };
+      if (val >= 5) return { level: 1, label: "Form II · Charged", power: 0.4 };
+      return { level: 0, label: "Form I · Base", power: 0.0 };
+    }
+
+    function drawFaceMask(ctx, lm, w, h, maskId) {
+      const evo = getMaskEvolution(state.currentExercise);
+      const badgeEl = document.getElementById("mask-form-badge");
+      if (badgeEl) badgeEl.textContent = evo.label;
+
+      if (!maskId || maskId === "none" || maskId === "sheet8" || !lm || !lm[0]) return;
+      const nose = lm[0];
+      const leftEye = lm[2] || nose;
+      const rightEye = lm[5] || nose;
+      const eyeDist = Math.hypot((leftEye.x - rightEye.x) * w, (leftEye.y - rightEye.y) * h);
+      const baseScale = Math.max(36, Math.min(w * 0.3, eyeDist > 6 ? eyeDist * 2.75 : w * 0.12));
+      const isPulsing = performance.now() < maskPulseUntil;
+      const pulseBoost = isPulsing ? 1.22 : 1.0;
+      const evoBoost = 1 + evo.level * 0.045;
+      const breath = 1 + 0.025 * Math.sin(performance.now() * (0.006 + evo.level * 0.002));
+      const scale = baseScale * pulseBoost * evoBoost * breath;
+
+      const cx = nose.x * w;
+      const cy = nose.y * h;
+      const angle = Math.atan2((leftEye.y - rightEye.y) * h, (leftEye.x - rightEye.x) * w);
+
+      // Resolve character theme / hair color per form level so the aura tracks transformations
+      const maskThemeColors = {
+        saitama: [
+          { ring: "#f8fafc", glow: "rgba(248,250,252,0.22)" },
+          { ring: "#fde047", glow: "rgba(253,224,71,0.25)" },
+          { ring: "#f59e0b", glow: "rgba(245,158,11,0.28)" },
+          { ring: "#ef4444", glow: "rgba(239,68,68,0.32)" }
+        ],
+        goku: [
+          { ring: "#38bdf8", glow: "rgba(56,189,248,0.22)" },
+          { ring: "#facc15", glow: "rgba(250,204,21,0.28)" },
+          { ring: "#38bdf8", glow: "rgba(56,189,248,0.32)" },
+          { ring: "#e2e8f0", glow: "rgba(226,232,240,0.34)" }
+        ],
+        vegeta: [
+          { ring: "#818cf8", glow: "rgba(129,140,248,0.22)" },
+          { ring: "#facc15", glow: "rgba(250,204,21,0.28)" },
+          { ring: "#3b82f6", glow: "rgba(59,130,246,0.32)" },
+          { ring: "#c084fc", glow: "rgba(192,132,252,0.34)" }
+        ],
+        kakashi: [
+          { ring: "#e2e8f0", glow: "rgba(226,232,240,0.22)" },
+          { ring: "#38bdf8", glow: "rgba(56,189,248,0.28)" },
+          { ring: "#ef4444", glow: "rgba(239,68,68,0.32)" },
+          { ring: "#7dd3fc", glow: "rgba(125,211,252,0.34)" }
+        ],
+        hollow: [
+          { ring: "#f8fafc", glow: "rgba(248,250,252,0.22)" },
+          { ring: "#f43f5e", glow: "rgba(244,63,94,0.28)" },
+          { ring: "#dc2626", glow: "rgba(220,38,38,0.32)" },
+          { ring: "#f59e0b", glow: "rgba(245,158,11,0.34)" }
+        ],
+        naruto: [
+          { ring: "#facc15", glow: "rgba(250,204,21,0.24)" },
+          { ring: "#fb923c", glow: "rgba(251,146,60,0.28)" },
+          { ring: "#fde047", glow: "rgba(253,224,71,0.32)" },
+          { ring: "#ef4444", glow: "rgba(239,68,68,0.34)" }
+        ],
+        jotaro: [
+          { ring: "#eab308", glow: "rgba(234,179,8,0.24)" },
+          { ring: "#c084fc", glow: "rgba(192,132,252,0.28)" },
+          { ring: "#facc15", glow: "rgba(250,204,21,0.32)" },
+          { ring: "#fef08a", glow: "rgba(254,240,138,0.34)" }
+        ],
+        sukuna: [
+          { ring: "#fb7185", glow: "rgba(251,113,133,0.24)" },
+          { ring: "#f43f5e", glow: "rgba(244,63,94,0.28)" },
+          { ring: "#e11d48", glow: "rgba(225,29,72,0.32)" },
+          { ring: "#ef4444", glow: "rgba(239,68,68,0.34)" }
+        ]
+      };
+      const palette = maskThemeColors[maskId] || maskThemeColors.goku;
+      const activeAuraTheme = palette[evo.level] || palette[0];
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.scale(scale, -scale);
+
+      const spike = (x1, y1, mx, my, x2, y2, fill, stroke = "#090d16", lw = 0.045, glowColor = null, glowBlur = 0.22) => {
+        ctx.save();
+        if (glowColor) {
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = (isPulsing ? glowBlur * 1.6 : glowBlur) * (1 + evo.level * 0.35);
+        }
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(mx, my);
+        ctx.lineTo(x2, y2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Subtle, aesthetic aura behind mask matching the character's current form color
+      if (evo.level >= 1) {
+        ctx.save();
+        const t = performance.now() * 0.002;
+        const pulse = 0.06 * Math.sin(t);
+        const haloRadius = 1.45 + evo.level * 0.16 + pulse;
+
+        // Smooth ambient glow
+        const haloGrad = ctx.createRadialGradient(0, 0.05, 0.5, 0, 0.05, haloRadius);
+        haloGrad.addColorStop(0, "rgba(0,0,0,0)");
+        haloGrad.addColorStop(0.55, activeAuraTheme.glow);
+        haloGrad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0.05, haloRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Single clean thin halo ring
+        ctx.strokeStyle = activeAuraTheme.ring;
+        ctx.globalAlpha = 0.25 + evo.level * 0.12;
+        ctx.lineWidth = 0.025 + evo.level * 0.006;
+        ctx.shadowColor = activeAuraTheme.ring;
+        ctx.shadowBlur = 0.35 + evo.level * 0.12;
+        ctx.beginPath();
+        ctx.arc(0, 0.05, 1.28 + evo.level * 0.09, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const fierceEyes = (coreColor = "#090d16", glowColor = null, glowBlur = 0.28) => {
+        ctx.save();
+        if (glowColor) {
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = isPulsing ? glowBlur * 1.7 : glowBlur;
+        }
+        ctx.fillStyle = coreColor;
+        ctx.beginPath();
+        ctx.moveTo(-0.88, 0.2);
+        ctx.lineTo(-0.18, 0.31);
+        ctx.lineTo(-0.34, -0.04);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(0.88, 0.2);
+        ctx.lineTo(0.18, 0.31);
+        ctx.lineTo(0.34, -0.04);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      if (maskId === "saitama") {
+        const grad = ctx.createLinearGradient(0, -1.25, 0, 1.3);
+        grad.addColorStop(0, evo.level >= 2 ? "#c27848" : "#df9d70");
+        grad.addColorStop(0.5, evo.level >= 2 ? "#e8b48c" : "#f8cfa9");
+        grad.addColorStop(1, evo.level >= 3 ? "#fef08a" : "#fff0de");
+
+        ctx.save();
+        ctx.shadowColor = evo.level >= 3 ? "#ef4444" : (isPulsing || evo.level >= 1 ? "#fde047" : "#f59e0b");
+        ctx.shadowBlur = isPulsing ? 0.5 : (0.2 + evo.level * 0.18);
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 0.055;
+        ctx.beginPath();
+        ctx.moveTo(-0.98, -0.18);
+        ctx.bezierCurveTo(-1.08, 0.85, -0.54, 1.32, 0, 1.32);
+        ctx.bezierCurveTo(0.54, 1.32, 1.08, 0.85, 0.98, -0.18);
+        ctx.quadraticCurveTo(0.84, -0.82, 0.34, -1.04);
+        ctx.quadraticCurveTo(0, -1.16, -0.34, -1.04);
+        ctx.quadraticCurveTo(-0.84, -0.82, -0.98, -0.18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Serious-mode sharp brow shadow & speed lines as count climbs
+        if (evo.level >= 2) {
+          ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0.36, 0.92, 0.25, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#090d16";
+          ctx.lineWidth = 0.04;
+          for (let i = -3; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * 0.18, 0.74);
+            ctx.lineTo(i * 0.14, 0.44);
+            ctx.stroke();
+          }
+        }
+
+        // Glossy crown shine
+        const shineGrad = ctx.createRadialGradient(-0.44, 0.78, 0.02, -0.44, 0.78, 0.32);
+        shineGrad.addColorStop(0, "rgba(255,255,255,0.92)");
+        shineGrad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = shineGrad;
+        ctx.beginPath();
+        ctx.ellipse(-0.44, 0.78, 0.28, 0.12, 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        const eyeColor = evo.level >= 3 ? "#fef08a" : (evo.level >= 2 ? "#f8fafc" : "#090d16");
+        const eyeGlow = evo.level >= 3 ? "#ef4444" : (evo.level >= 2 ? "#facc15" : (isPulsing ? "#facc15" : null));
+        fierceEyes(eyeColor, eyeGlow, 0.32 + evo.level * 0.1);
+      } else if (maskId === "goku") {
+        // Goku Ki evolution: Base -> Super Saiyan (Gold) -> SSJ Blue -> Ultra Instinct (Silver)
+        const gokuTiers = [
+          { hair1: "#111827", hair2: "#1f2937", stroke: "#38bdf8", glow: "#38bdf8", eye: "#e0f2fe", eyeGlow: "#38bdf8", blur: 0.2 },
+          { hair1: "#facc15", hair2: "#fde047", stroke: "#ca8a04", glow: "#facc15", eye: "#67e8f9", eyeGlow: "#22d3ee", blur: 0.32 },
+          { hair1: "#0284c7", hair2: "#38bdf8", stroke: "#bae6fd", glow: "#0ea5e9", eye: "#e0f2fe", eyeGlow: "#38bdf8", blur: 0.4 },
+          { hair1: "#cbd5e1", hair2: "#f8fafc", stroke: "#94a3b8", glow: "#e2e8f0", eye: "#f8fafc", eyeGlow: "#cbd5e1", blur: 0.48 }
+        ];
+        const tier = gokuTiers[evo.level] || gokuTiers[0];
+        spike(-1.18, 0.06, -1.56, 0.72, -0.72, 0.36, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+        spike(-0.98, 0.28, -1.32, 1.15, -0.45, 0.56, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.03);
+        spike(-0.56, 0.44, -0.72, 1.48, -0.1, 0.7, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur + 0.05);
+        spike(-0.14, 0.5, 0.08, 1.6, 0.36, 0.74, tier.hair2, tier.stroke, 0.045, tier.glow, tier.blur + 0.08);
+        spike(0.28, 0.44, 0.76, 1.42, 0.78, 0.64, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur + 0.05);
+        spike(0.7, 0.26, 1.36, 1.04, 1.06, 0.26, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.03);
+        spike(0.9, -0.04, 1.5, 0.52, 0.96, -0.25, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+
+        ctx.fillStyle = "#f4c7a1";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 0.05;
+        ctx.beginPath();
+        ctx.ellipse(0, -0.06, 0.84, 0.74, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        fierceEyes(tier.eye, tier.eyeGlow, tier.blur + 0.1);
+      } else if (maskId === "vegeta") {
+        // Vegeta Ki evolution: Base -> Super Saiyan (Gold) -> SSJ Blue Royal -> Ultra Ego (Purple)
+        const vegetaTiers = [
+          { hair1: "#0f172a", hair2: "#1e293b", stroke: "#818cf8", glow: "#6366f1", eye: "#c7d2fe", eyeGlow: "#6366f1", blur: 0.2 },
+          { hair1: "#eab308", hair2: "#fde047", stroke: "#a16207", glow: "#facc15", eye: "#67e8f9", eyeGlow: "#22d3ee", blur: 0.32 },
+          { hair1: "#1d4ed8", hair2: "#3b82f6", stroke: "#93c5fd", glow: "#2563eb", eye: "#dbeafe", eyeGlow: "#60a5fa", blur: 0.4 },
+          { hair1: "#7e22ce", hair2: "#c084fc", stroke: "#e9d5ff", glow: "#a855f7", eye: "#f3e8ff", eyeGlow: "#c084fc", blur: 0.48 }
+        ];
+        const tier = vegetaTiers[evo.level] || vegetaTiers[0];
+        spike(-0.98, 0.15, -1.36, 0.98, -0.58, 0.44, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur);
+        spike(-0.64, 0.34, -0.86, 1.52, -0.25, 0.68, tier.hair1, tier.stroke, 0.045, tier.glow, tier.blur + 0.05);
+        spike(-0.28, 0.4, -0.34, 1.68, 0.08, 0.65, tier.hair2, tier.stroke, 0.045, tier.glow, tier.blur + 0.08);
+        spike(0.08, 0.38, 0.3, 1.64, 0.48, 0.65, tier.hair1, tier.stroke, 0.045, tier.glow, tier.blur + 0.06);
+        spike(0.46, 0.3, 0.9, 1.42, 0.88, 0.38, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.04);
+        spike(0.76, 0.06, 1.36, 0.82, 0.98, -0.22, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+
+        ctx.fillStyle = "#f4c7a1";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 0.05;
+        ctx.beginPath();
+        ctx.ellipse(0, -0.05, 0.84, 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        spike(-0.26, 0.44, 0, 0.06, 0.26, 0.44, tier.hair1, tier.hair1, 0.02);
+        fierceEyes(tier.eye, tier.eyeGlow, tier.blur + 0.1);
+      } else if (maskId === "kakashi") {
+        // Kakashi evolution: Base -> Chidori (Blue) -> Mangekyou (Crimson) -> Susanoo (Cyan)
+        const kakashiTiers = [
+          { hair1: "#cbd5e1", hair2: "#f8fafc", stroke: "#64748b", glow: "#38bdf8", eye: "#ff2a55", eyeGlow: "#ef4444", blur: 0.18 },
+          { hair1: "#e0f2fe", hair2: "#ffffff", stroke: "#38bdf8", glow: "#0ea5e9", eye: "#38bdf8", eyeGlow: "#0284c7", blur: 0.3 },
+          { hair1: "#f1f5f9", hair2: "#fee2e2", stroke: "#dc2626", glow: "#ef4444", eye: "#ff1e42", eyeGlow: "#dc2626", blur: 0.4 },
+          { hair1: "#bae6fd", hair2: "#f0f9ff", stroke: "#0284c7", glow: "#38bdf8", eye: "#7dd3fc", eyeGlow: "#0ea5e9", blur: 0.48 }
+        ];
+        const tier = kakashiTiers[evo.level] || kakashiTiers[0];
+        spike(-1.08, 0.28, -1.48, 0.9, -0.68, 0.54, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+        spike(-0.66, 0.46, -0.96, 1.36, -0.25, 0.68, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.04);
+        spike(-0.2, 0.52, 0.05, 1.48, 0.32, 0.7, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur + 0.07);
+        spike(0.28, 0.46, 0.82, 1.32, 0.75, 0.58, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.04);
+        spike(0.7, 0.28, 1.38, 0.84, 1.0, 0.36, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+
+        ctx.fillStyle = "#1e3a8a";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 0.04;
+        ctx.fillRect(-0.98, 0.22, 1.96, 0.35);
+        ctx.strokeRect(-0.98, 0.22, 1.96, 0.35);
+
+        const plateGrad = ctx.createLinearGradient(-0.42, 0.18, 0.42, 0.62);
+        plateGrad.addColorStop(0, "#f1f5f9");
+        plateGrad.addColorStop(0.5, "#cbd5e1");
+        plateGrad.addColorStop(1, "#64748b");
+        ctx.fillStyle = plateGrad;
+        ctx.fillRect(-0.42, 0.18, 0.84, 0.44);
+        ctx.strokeRect(-0.42, 0.18, 0.84, 0.44);
+
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 0.045;
+        ctx.beginPath();
+        ctx.arc(0, 0.4, 0.15, 0, Math.PI * 1.65);
+        ctx.stroke();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.moveTo(-0.84, 0.02);
+        ctx.lineTo(0.84, 0.02);
+        ctx.lineTo(0.7, -0.88);
+        ctx.quadraticCurveTo(0, -1.08, -0.7, -0.88);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        fierceEyes(tier.eye, tier.eyeGlow, tier.blur + 0.16);
+      } else if (maskId === "hollow") {
+        // Hollow evolution: Base -> Red -> Crimson -> Vasto Lorde (Gold/Crimson)
+        const hollowTiers = [
+          { mask: "#f8fafc", stripe: "#dc2626", glow: "#ef4444", eye: "#090d16", eyeGlow: "#ef4444", blur: 0.28 },
+          { mask: "#fef2f2", stripe: "#b91c1c", glow: "#f43f5e", eye: "#fecaca", eyeGlow: "#ef4444", blur: 0.36 },
+          { mask: "#fff1f2", stripe: "#991b1b", glow: "#dc2626", eye: "#fef08a", eyeGlow: "#f59e0b", blur: 0.44 },
+          { mask: "#fefce8", stripe: "#7f1d1d", glow: "#f59e0b", eye: "#fde047", eyeGlow: "#ef4444", blur: 0.52 }
+        ];
+        const tier = hollowTiers[evo.level] || hollowTiers[0];
+        ctx.save();
+        ctx.shadowColor = tier.glow;
+        ctx.shadowBlur = isPulsing ? tier.blur * 1.6 : tier.blur;
+        ctx.fillStyle = tier.mask;
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 0.055;
+        ctx.beginPath();
+        ctx.moveTo(-0.9, 0.44);
+        ctx.quadraticCurveTo(0, 1.3, 0.9, 0.44);
+        ctx.lineTo(0.68, -0.76);
+        ctx.lineTo(0, -1.32);
+        ctx.lineTo(-0.68, -0.76);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = tier.stripe;
+        ctx.shadowBlur = tier.blur;
+        ctx.strokeStyle = tier.stripe;
+        ctx.lineWidth = 0.09;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0.24 + i * 0.17, 0.76 - i * 0.12);
+          ctx.quadraticCurveTo(0.6, 0.26 - i * 0.15, 0.76, -0.26 - i * 0.16);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "#090d16";
+        for (let i = -4; i <= 4; i++) {
+          const tx = i * 0.135;
+          const ty = -0.64 - (1 - Math.abs(i) / 5) * 0.26;
+          ctx.beginPath();
+          ctx.moveTo(tx - 0.065, -0.45);
+          ctx.lineTo(tx, ty);
+          ctx.lineTo(tx + 0.065, -0.45);
+          ctx.closePath();
+          ctx.fill();
+        }
+        fierceEyes(tier.eye, tier.eyeGlow, tier.blur + 0.06);
+      } else if (maskId === "naruto") {
+        // Naruto evolution: Base -> Sage (Orange) -> Kurama (Gold) -> Baryon (Crimson)
+        const narutoTiers = [
+          { hair1: "#facc15", hair2: "#fde047", stroke: "#ca8a04", glow: "#facc15", face: "#f97316", eye: "#facc15", eyeGlow: "#f97316", blur: 0.24 },
+          { hair1: "#fbbf24", hair2: "#fef08a", stroke: "#d97706", glow: "#fb923c", face: "#ea580c", eye: "#fef08a", eyeGlow: "#ea580c", blur: 0.34 },
+          { hair1: "#fde047", hair2: "#ffffff", stroke: "#f59e0b", glow: "#facc15", face: "#f59e0b", eye: "#fef9c3", eyeGlow: "#fde047", blur: 0.42 },
+          { hair1: "#fb923c", hair2: "#ef4444", stroke: "#b91c1c", glow: "#ef4444", face: "#dc2626", eye: "#fef08a", eyeGlow: "#ef4444", blur: 0.5 }
+        ];
+        const tier = narutoTiers[evo.level] || narutoTiers[0];
+        spike(-1.08, 0.26, -1.48, 0.9, -0.68, 0.52, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+        spike(-0.68, 0.44, -0.96, 1.34, -0.25, 0.66, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.04);
+        spike(-0.22, 0.5, 0.02, 1.46, 0.28, 0.68, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur + 0.08);
+        spike(0.26, 0.44, 0.8, 1.32, 0.74, 0.56, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.04);
+        spike(0.68, 0.26, 1.38, 0.86, 0.98, 0.36, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(-0.94, 0.22, 1.88, 0.33);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(-0.36, 0.2, 0.72, 0.37);
+
+        ctx.save();
+        ctx.shadowColor = tier.glow;
+        ctx.shadowBlur = isPulsing ? tier.blur * 1.5 : tier.blur;
+        ctx.fillStyle = tier.face;
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 0.045;
+        ctx.beginPath();
+        ctx.ellipse(0, -0.28, 0.9, 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = "#090d16";
+        ctx.lineWidth = 0.048;
+        [-0.32, -0.52].forEach((wy) => {
+          ctx.beginPath();
+          ctx.moveTo(-0.76, wy);
+          ctx.lineTo(-0.42, wy - 0.05);
+          ctx.moveTo(0.76, wy);
+          ctx.lineTo(0.42, wy - 0.05);
+          ctx.stroke();
+        });
+        fierceEyes(tier.eye, tier.eyeGlow, tier.blur + 0.1);
+      } else if (maskId === "jotaro") {
+        // Jotaro evolution: Base -> Star Platinum (Gold) -> Violet -> Requiem (White/Gold)
+        const jotaroTiers = [
+          { cap: "#111827", accent: "#eab308", glow: "#facc15", eye: "#fde047", eyeGlow: "#eab308", blur: 0.26 },
+          { cap: "#1e1b4b", accent: "#c084fc", glow: "#a855f7", eye: "#e9d5ff", eyeGlow: "#a855f7", blur: 0.36 },
+          { cap: "#2e1065", accent: "#facc15", glow: "#c084fc", eye: "#fef08a", eyeGlow: "#a855f7", blur: 0.44 },
+          { cap: "#090d16", accent: "#fef08a", glow: "#fde047", eye: "#ffffff", eyeGlow: "#facc15", blur: 0.52 }
+        ];
+        const tier = jotaroTiers[evo.level] || jotaroTiers[0];
+        ctx.save();
+        ctx.shadowColor = tier.glow;
+        ctx.shadowBlur = isPulsing ? tier.blur * 1.6 : tier.blur;
+        ctx.fillStyle = tier.cap;
+        ctx.strokeStyle = tier.accent;
+        ctx.lineWidth = 0.055;
+        ctx.beginPath();
+        ctx.roundRect(-0.96, 0.06, 1.92, 0.96, 0.28);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = tier.accent;
+        ctx.fillRect(-0.96, 0.14, 1.92, 0.13);
+        ctx.fillRect(-0.24, 0.38, 0.48, 0.44);
+
+        ctx.fillStyle = "#090d16";
+        ctx.beginPath();
+        ctx.moveTo(-1.22, 0.06);
+        ctx.lineTo(1.22, 0.06);
+        ctx.lineTo(0.98, -0.24);
+        ctx.lineTo(-0.98, -0.24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        fierceEyes(tier.eye, tier.eyeGlow, tier.blur + 0.12);
+      } else if (maskId === "sukuna") {
+        // Sukuna evolution: Base -> Rose Curse -> Crimson Shrine -> Malevolent (Deep Red)
+        const sukunaTiers = [
+          { hair1: "#fb7185", hair2: "#fda4af", stroke: "#9f1239", glow: "#fb7185", eye: "#ff1e42", eyeGlow: "#e11d48", blur: 0.24 },
+          { hair1: "#f43f5e", hair2: "#fb7185", stroke: "#881337", glow: "#f43f5e", eye: "#fda4af", eyeGlow: "#e11d48", blur: 0.34 },
+          { hair1: "#e11d48", hair2: "#f43f5e", stroke: "#4c0519", glow: "#dc2626", eye: "#fef08a", eyeGlow: "#dc2626", blur: 0.42 },
+          { hair1: "#be123c", hair2: "#ef4444", stroke: "#090d16", glow: "#ef4444", eye: "#fde047", eyeGlow: "#ef4444", blur: 0.52 }
+        ];
+        const tier = sukunaTiers[evo.level] || sukunaTiers[0];
+        spike(-1.08, 0.25, -1.48, 0.88, -0.68, 0.5, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+        spike(-0.66, 0.44, -0.96, 1.32, -0.25, 0.64, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.04);
+        spike(-0.2, 0.5, 0.04, 1.42, 0.28, 0.66, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur + 0.08);
+        spike(0.28, 0.44, 0.8, 1.28, 0.74, 0.54, tier.hair2, tier.stroke, 0.04, tier.glow, tier.blur + 0.04);
+        spike(0.68, 0.25, 1.38, 0.84, 0.98, 0.34, tier.hair1, tier.stroke, 0.04, tier.glow, tier.blur);
+
+        ctx.fillStyle = "#fde2cc";
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 0.05;
+        ctx.beginPath();
+        ctx.ellipse(0, -0.1, 0.88, 0.76, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "#090d16";
+        ctx.lineWidth = 0.055;
+        ctx.beginPath();
+        ctx.moveTo(0, 0.44);
+        ctx.lineTo(0, -0.06);
+        ctx.moveTo(-0.24, 0.24);
+        ctx.lineTo(0.24, 0.24);
+        ctx.moveTo(-0.22, 0.06);
+        ctx.lineTo(0.22, 0.06);
+        ctx.stroke();
+
+        fierceEyes(tier.eye, tier.eyeGlow, tier.blur + 0.14);
+      }
+
+      ctx.restore();
+    }
+
+    function buildDemoLandmarks(t) {
+      const exKey = state.currentExercise;
+      const wave = 0.5 - 0.5 * Math.cos(t * 2.4);
+      const headX = 0.5;
+      const headY = exKey === "squats" ? 0.24 + wave * 0.14 : exKey === "pushups" ? 0.38 + wave * 0.08 : 0.24;
+      const shoulderY = headY + 0.14;
+      const hipY = shoulderY + 0.24;
+      const kneeY = hipY + 0.22;
+      const ankleY = kneeY + 0.2;
+
+      const lm = new Array(33).fill(null).map(() => ({ x: 0.5, y: 0.5 }));
+      lm[0] = { x: headX, y: headY };
+      lm[2] = { x: headX - 0.035, y: headY - 0.02 };
+      lm[5] = { x: headX + 0.035, y: headY - 0.02 };
+      lm[7] = { x: headX - 0.05, y: headY };
+      lm[11] = { x: headX - 0.14, y: shoulderY };
+      lm[12] = { x: headX + 0.14, y: shoulderY };
+      lm[23] = { x: headX - 0.11, y: hipY };
+      lm[24] = { x: headX + 0.11, y: hipY };
+      lm[25] = { x: headX - 0.12, y: kneeY };
+      lm[26] = { x: headX + 0.12, y: kneeY };
+      lm[27] = { x: headX - 0.11, y: ankleY };
+      lm[28] = { x: headX + 0.11, y: ankleY };
+
+      if (exKey === "pushups") {
+        const elbowY = shoulderY + 0.05 + wave * 0.08;
+        lm[13] = { x: headX - 0.2, y: elbowY };
+        lm[14] = { x: headX + 0.2, y: elbowY };
+        lm[15] = { x: headX - 0.16, y: shoulderY + 0.14 };
+        lm[16] = { x: headX + 0.16, y: shoulderY + 0.14 };
+      } else if (exKey === "jacks") {
+        const armAngle = (1 - wave) * 2.2 + 0.35;
+        lm[13] = { x: headX - 0.14 - Math.sin(armAngle) * 0.14, y: shoulderY - Math.cos(armAngle) * 0.14 };
+        lm[14] = { x: headX + 0.14 + Math.sin(armAngle) * 0.14, y: shoulderY - Math.cos(armAngle) * 0.14 };
+        lm[15] = { x: headX - 0.14 - Math.sin(armAngle) * 0.26, y: shoulderY - Math.cos(armAngle) * 0.26 };
+        lm[16] = { x: headX + 0.14 + Math.sin(armAngle) * 0.26, y: shoulderY - Math.cos(armAngle) * 0.26 };
+        const spread = 0.08 + wave * 0.14;
+        lm[27].x = headX - spread;
+        lm[28].x = headX + spread;
+      } else {
+        lm[13] = { x: headX - 0.18, y: shoulderY + 0.14 };
+        lm[14] = { x: headX + 0.18, y: shoulderY + 0.14 };
+        lm[15] = { x: headX - 0.18, y: shoulderY + 0.26 };
+        lm[16] = { x: headX + 0.18, y: shoulderY + 0.26 };
+      }
+      return lm;
+    }
+
+    function syncCanvasSize() {
+      const video = document.getElementById("webcam");
+      const canvas = document.getElementById("overlay");
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const targetW = Math.max(320, Math.round(rect.width || (video && video.videoWidth) || 640));
+      const targetH = Math.max(180, Math.round(rect.height || (video && video.videoHeight) || 360));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+
+    function renderLoop() {
+      syncCanvasSize();
+      const video = document.getElementById("webcam");
+      const canvas = document.getElementById("overlay");
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          if (!cameraStream) {
+            ctx.fillStyle = "#0b1120";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+            ctx.lineWidth = 1;
+            const step = 36;
+            for (let x = 0; x < canvas.width; x += step) {
+              ctx.beginPath();
+              ctx.moveTo(x, 0);
+              ctx.lineTo(x, canvas.height);
+              ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += step) {
+              ctx.beginPath();
+              ctx.moveTo(0, y);
+              ctx.lineTo(canvas.width, y);
+              ctx.stroke();
+            }
+          }
+
+          if (cameraStream && video && video.readyState >= 2 && poseDetector && !poseBusy) {
+            poseBusy = true;
+            poseDetector.send({ image: video })
+              .catch(() => {})
+              .finally(() => { poseBusy = false; });
+          }
+
+          if (latestLandmarks) {
+            drawSkeleton(ctx, latestLandmarks, canvas.width, canvas.height);
+            drawFaceMask(ctx, latestLandmarks, canvas.width, canvas.height, state.activeMask);
+          }
+        }
+      }
+      rafId = requestAnimationFrame(renderLoop);
+    }
+
+    function stopAllLoops() {
+      if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((tr) => tr.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById("webcam");
+      if (video) video.srcObject = null;
+      latestLandmarks = null;
+    }
+
+    function startDemoLoop() {
+      stopAllLoops();
+      const startTime = performance.now();
+      updateHudStatus("DEMO MODE", "bg-cyan-600", "Simulated pose motion active. Switch to Start Camera for live webcam.");
+      demoTimer = setInterval(() => {
+        const elapsed = (performance.now() - startTime) / 1000;
+        const lm = buildDemoLandmarks(elapsed);
+        latestLandmarks = lm;
+        processLandmarks(lm);
+      }, 50);
+    }
+
+    async function tryInitMediaPipe() {
+      const badge = document.getElementById("ai-engine-badge");
+      try {
+        if (typeof window.Pose !== "function") {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js";
+            script.async = true;
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+          });
+        }
+        if (typeof window.Pose === "function") {
+          const pose = new window.Pose({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+          });
+          pose.setOptions({
+            modelComplexity: 1,
+            smoothLandmarks: true,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+          });
+          pose.onResults((res) => {
+            if (res && res.poseLandmarks) {
+              latestLandmarks = res.poseLandmarks;
+              processLandmarks(res.poseLandmarks);
+            }
+          });
+          poseDetector = pose;
+          if (badge) badge.textContent = "MediaPipe Pose Ready";
+          return true;
+        }
+      } catch (e) {
+        // Fallback to Demo Pose Loop
+      }
+      if (badge) badge.textContent = "Demo & Motion Ready";
+      return false;
+    }
+
+    async function startCamera() {
+      stopAllLoops();
+      const isFileProtocol = window.location.protocol === "file:";
+      const isSecureContext = window.isSecureContext || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+
+      if (isFileProtocol && !isSecureContext) {
+        showToast("Mobile browsers block camera on file://. Open over HTTPS/localhost or use Demo Pose Loop.");
+        startDemoLoop();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("Camera API unavailable here; running Demo Pose Loop.");
+        startDemoLoop();
+        return;
+      }
+
+      const constraintAttempts = [
+        { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        { video: { facingMode }, audio: false },
+        { video: true, audio: false }
+      ];
+
+      for (let i = 0; i < constraintAttempts.length; i++) {
+        try {
+          updateHudStatus("STARTING", "bg-blue-600", "Requesting camera permission...");
+          const stream = await navigator.mediaDevices.getUserMedia(constraintAttempts[i]);
+          cameraStream = stream;
+          const video = document.getElementById("webcam");
+          if (video) {
+            video.muted = true;
+            video.playsInline = true;
+            video.setAttribute("playsinline", "");
+            video.setAttribute("webkit-playsinline", "");
+            video.srcObject = stream;
+            await video.play().catch(() => {});
+          }
+          updateHudStatus("LIVE CAMERA", "bg-emerald-600", "Camera active. Get into full frame.");
+          return;
+        } catch (err) {
+          if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+            showToast("Camera permission denied. Allow camera in browser/app settings or tap Demo Pose Loop.");
+            startDemoLoop();
+            return;
+          }
+        }
+      }
+
+      showToast("Camera unavailable on this device/context; using Demo Pose Loop.");
+      startDemoLoop();
+    }
+
+    function saveCurrentSession() {
+      const exKey = state.currentExercise;
+      const ex = EXERCISES[exKey];
+      const value = exKey === "meditation" ? Math.round(sessionHoldSeconds) : sessionReps;
+      if (value <= 0) {
+        showToast("Complete at least 1 rep or hold time before saving.");
+        return;
+      }
+      const notesEl = document.getElementById("session-notes");
+      const entry = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        exercise: exKey,
+        value,
+        unit: ex.unit,
+        mask: state.activeMask,
+        notes: (notesEl?.value || "").trim()
+      };
+      state.sessions.unshift(entry);
+      if (state.sessions.length > 200) state.sessions.length = 200;
+      if (value > (state.personalBests[exKey] || 0)) {
+        state.personalBests[exKey] = value;
+      }
+      saveState();
+      if (notesEl) notesEl.value = "";
+      showToast(`Saved ${ex.name} session!`);
+      renderDashboard();
+    }
+
+    function computeStreak(sessions) {
+      if (!sessions.length) return 0;
+      const days = [...new Set(sessions.map((s) => (s.date || "").slice(0, 10)).filter(Boolean))].sort().reverse();
+      if (!days.length) return 0;
+      let streak = 1;
+      for (let i = 1; i < days.length; i++) {
+        const prev = new Date(`${days[i - 1]}T00:00:00`);
+        const curr = new Date(`${days[i]}T00:00:00`);
+        const diffDays = Math.round((prev - curr) / 86400000);
+        if (diffDays === 1) streak += 1;
+        else break;
+      }
+      return streak;
+    }
+
+    function renderDashboard() {
+      const totalReps = state.sessions
+        .filter((s) => s.exercise !== "meditation")
+        .reduce((acc, s) => acc + Number(s.value || 0), 0);
+      const medSec = state.sessions
+        .filter((s) => s.exercise === "meditation")
+        .reduce((acc, s) => acc + Number(s.value || 0), 0);
+
+      const repsEl = document.getElementById("kpi-total-reps");
+      const countEl = document.getElementById("kpi-workouts-logged");
+      const streakEl = document.getElementById("kpi-best-streak");
+      const medEl = document.getElementById("kpi-med-time");
+
+      if (repsEl) repsEl.textContent = String(totalReps);
+      if (countEl) countEl.textContent = String(state.sessions.length);
+      if (streakEl) streakEl.textContent = `${computeStreak(state.sessions)}d`;
+      if (medEl) medEl.textContent = formatDuration(medSec);
+
+      const pbList = document.getElementById("pb-list");
+      if (pbList) {
+        pbList.innerHTML = Object.keys(EXERCISES).map((key) => {
+          const ex = EXERCISES[key];
+          const val = state.personalBests[key] || 0;
+          const formatted = key === "meditation" ? formatDuration(val) : `${val} reps`;
+          return `
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+              <span class="text-xs font-bold text-slate-200">${ex.name}</span>
+              <span class="text-xs font-extrabold text-emerald-400">${formatted}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const histEl = document.getElementById("session-history-list");
+      if (histEl) {
+        if (!state.sessions.length) {
+          histEl.innerHTML = `<p class="text-xs text-slate-400">No saved sessions yet. Finish a set on Workout and tap Save Session.</p>`;
+        } else {
+          histEl.innerHTML = state.sessions.slice(0, 15).map((s) => {
+            const exName = EXERCISES[s.exercise]?.name || s.exercise;
+            const valText = s.exercise === "meditation" ? formatDuration(s.value) : `${s.value} reps`;
+            const dt = new Date(s.date).toLocaleString();
+            return `
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs font-extrabold text-white">${exName} · <span class="text-cyan-300">${valText}</span></div>
+                  <div class="text-[11px] text-slate-400">${dt}${s.notes ? ` · ${s.notes}` : ""}</div>
+                </div>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${s.mask || "none"}</span>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+    }
+
+    function syncSettingsUI() {
+      const maskSel = document.getElementById("default-mask-select");
+      const soundChk = document.getElementById("sound-toggle");
+      const presetsInp = document.getElementById("presets-input");
+      if (maskSel) maskSel.value = state.defaultMask || "none";
+      if (soundChk) soundChk.checked = Boolean(state.soundEnabled);
+      if (presetsInp) presetsInp.value = (state.goalPresets || [10, 20, 30, 50]).join(", ");
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".ex-btn").forEach((btn) => {
+        btn.addEventListener("click", () => selectExercise(btn.dataset.ex));
+      });
+
+      document.querySelectorAll(".mask-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setMask(btn.dataset.mask));
+      });
+
+      document.getElementById("btn-start-cam")?.addEventListener("click", startCamera);
+      document.getElementById("btn-stop-cam")?.addEventListener("click", () => {
+        stopAllLoops();
+        updateHudStatus("STOPPED", "bg-slate-700", "Camera stopped.");
+      });
+      document.getElementById("btn-flip-cam")?.addEventListener("click", () => {
+        facingMode = facingMode === "user" ? "environment" : "user";
+        startCamera();
+      });
+      document.getElementById("btn-demo-mode")?.addEventListener("click", startDemoLoop);
+      document.getElementById("btn-reset-session")?.addEventListener("click", resetSession);
+
+      document.getElementById("goal-input")?.addEventListener("change", (e) => {
+        const val = Math.max(1, parseInt(e.target.value, 10) || 1);
+        state.goals[state.currentExercise] = val;
+        goalReachedNotified = false;
+        saveState();
+        updateGoalDisplay();
+      });
+
+      document.getElementById("btn-manual-rep")?.addEventListener("click", () => {
+        incrementRepOrHold(1, 10);
+      });
+
+      document.getElementById("btn-save-session")?.addEventListener("click", saveCurrentSession);
+
+      document.getElementById("default-mask-select")?.addEventListener("change", (e) => {
+        const selected = e.target.value === "sheet8" ? "none" : e.target.value;
+        state.defaultMask = selected;
+        e.target.value = selected;
+        setMask(selected);
+        saveState();
+        showToast("Default mask updated.");
+      });
+
+      document.getElementById("sound-toggle")?.addEventListener("change", (e) => {
+        state.soundEnabled = Boolean(e.target.checked);
+        saveState();
+      });
+
+      document.getElementById("btn-save-presets")?.addEventListener("click", () => {
+        const raw = document.getElementById("presets-input")?.value || "";
+        const list = raw
+          .split(",")
+          .map((n) => parseInt(n.trim(), 10))
+          .filter((n) => Number.isFinite(n) && n > 0 && n <= 9999);
+        if (list.length) {
+          state.goalPresets = list;
+          saveState();
+          renderGoalPresets();
+          showToast("Goal presets saved.");
+        }
+      });
+
+      document.getElementById("btn-export-json")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `awakener-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById("import-json-input")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const incoming = JSON.parse(String(reader.result || "{}"));
+            const base = defaultState();
+            state = {
+              ...base,
+              ...incoming,
+              goals: { ...base.goals, ...(incoming.goals || {}) },
+              personalBests: { ...base.personalBests, ...(incoming.personalBests || {}) },
+              sessions: Array.isArray(incoming.sessions) ? incoming.sessions : []
+            };
+            saveState();
+            selectExercise(state.currentExercise);
+            setMask(state.activeMask);
+            renderGoalPresets();
+            renderDashboard();
+            syncSettingsUI();
+            showToast("Backup imported successfully.");
+          } catch (err) {
+            showToast("Invalid JSON backup file.");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("btn-clear-data")?.addEventListener("click", () => {
+        state = defaultState();
+        saveState();
+        selectExercise("pushups");
+        setMask("none");
+        renderGoalPresets();
+        renderDashboard();
+        syncSettingsUI();
+        showToast("All local data cleared.");
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      if (window.location.protocol === "file:") {
+        document.getElementById("env-warning")?.classList.remove("hidden");
+      }
+      bindEvents();
+      setMask(state.defaultMask || state.activeMask || "none");
+      selectExercise(state.currentExercise || "pushups");
+      renderGoalPresets();
+      renderDashboard();
+      syncSettingsUI();
+      renderLoop();
+      await tryInitMediaPipe();
+      if (window.location.protocol === "file:") {
+        startDemoLoop();
+      } else {
+        startCamera();
+      }
+    });
+  </script>
+</body>
+</html>
